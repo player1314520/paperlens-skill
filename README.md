@@ -1,12 +1,26 @@
 # PaperLens ｜ 论文打假与实验复现 Skill
 
-当论文里一条曲线明显优于所有基线，先问一个可以动手验证的问题。**它们拿到的输入真的一样吗？**
+**32 次全胜的模型，换成同一份训练数据还能赢几次？** 在 [浏览器里重跑这组合成实验](https://paperlens.milkyheron41.chatgpt.site/#lab)，点「统一输入」，也可以拖动滑块，下载每次预测。
 
-[下载 Skill](https://github.com/player1314520/paperlens-skill/releases/latest/download/yuxuan-paperlens.zip) · [下载合成取证案例](https://github.com/player1314520/paperlens-skill/releases/latest/download/PaperLens-Lab.zip) · [看方法与源码出处](skills/yuxuan-paperlens/references/methods.md) · [English](#english)
+[打开复核台](https://paperlens.milkyheron41.chatgpt.site/) · [下载 Skill](https://github.com/player1314520/paperlens-skill/releases/latest/download/yuxuan-paperlens.zip) · [原页与更正练习](https://github.com/player1314520/paperlens-skill/releases/latest/download/PaperLens-Recheck.zip) · [配对实验包](https://github.com/player1314520/paperlens-skill/releases/latest/download/PaperLens-Lab.zip) · [方法来源](skills/yuxuan-paperlens/references/methods.md) · [English](#english)
 
 ![合成演练中，候选方法在低噪声条件下赢下 32 组配对，统一噪声后 0 组胜出。](docs/investigation.png)
 
 PaperLens 帮助 AI 追查原始材料、提出可推翻的怀疑、运行对照实验，并留下别人可以重新验证的证据。面向需要查论文、审稿、复现实验或投稿前自查的人。
+
+## 1.1 新增了什么
+
+整理 112 篇论文的复核记录时，有一条质疑被撤回了。原先以为公式少了转置符号，放大 PDF 后发现 **T 就在原页上**。后来我们把最容易误读、最需要保留更正的步骤做成了可以复跑的工具。
+
+| 想核实什么 | 打开后可以直接试 |
+| --- | --- |
+| 提取出的公式少了个字 | [对照原页和文字](https://paperlens.milkyheron41.chatgpt.site/#read)。框选局部，保留物理页码、坐标和原件 SHA-256，换阅读器再查。 |
+| 表里的误差为什么对不上 | [把 0.0860 改成 0.0800](https://paperlens.milkyheron41.chatgpt.site/#calculate)。观察原表末位精度如何影响 SSE、MSE、RMSE 或 MAE 的判定。 |
+| 同一问题有多处证据、更正过几次 | [看这批记录的匿名复盘](https://paperlens.milkyheron41.chatgpt.site/#field)。按论文、版本、问题归组，撤回和重开都留下依据。 |
+
+主表 598 条取证记录归为 375 组，5 次更正中 1 组撤回、4 组修订。余下 374 组里，241 组能在原文定位，104 组依赖特定条件，29 组还缺材料。**以上为工作量统计，不能据此认定论文错误或研究不端。** 原页演示、误差复算和下方的模型实验均使用合成材料。
+
+网页在浏览器中处理所选 PDF。导出的 ZIP 含选区和修改记录，原件请另行保管。解压后可重跑 `plan.json`，在命令行中校验派生文件。详细说明见[原页复查、复算与更正记录](skills/yuxuan-paperlens/references/recheck.md)。
 
 ## 跟着一条疑点查到底
 
@@ -55,11 +69,16 @@ PaperLens 帮助 AI 追查原始材料、提出可推翻的怀疑、运行对照
 
 ```bash
 python -m pip install -r requirements.txt
+python scripts/paperlens.py recheck-demo lesson
+python scripts/paperlens.py verify lesson/reviewed --inputs lesson/inputs
+python scripts/paperlens.py verify lesson/history
 python scripts/paperlens.py demo trial
 python scripts/paperlens.py verify trial/evidence --inputs trial/inputs
 ```
 
-打开 `trial/evidence/index.html`，再看 `vectors/` 里的逐点还原和 `replay/` 里的逐种子结果。想先看成果，可以直接解压 [PaperLens-Lab.zip](https://github.com/player1314520/paperlens-skill/releases/latest/download/PaperLens-Lab.zip)，打开其中的 `evidence/index.html`。
+原页练习从 `lesson/inputs/sample.pdf` 开始。先读原件，再到 `lesson/reviewed/index.html` 看判断依据，`lesson/history/index.html` 可回看撤回经过。
+
+配对实验打开 `trial/evidence/index.html`，再看 `vectors/` 里的逐点还原和 `replay/` 里的逐种子结果。想先看成果，可以直接解压 [PaperLens-Lab.zip](https://github.com/player1314520/paperlens-skill/releases/latest/download/PaperLens-Lab.zip)，打开其中的 `evidence/index.html`。
 
 ## 换成自己的材料
 

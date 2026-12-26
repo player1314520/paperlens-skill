@@ -14,7 +14,7 @@ python paperlens.py verify trial/evidence --inputs trial/inputs
 
 Windows 可将 `python` 换成 `py -3`，或使用虚拟环境内解释器的完整路径。命令以下均以 scripts 为当前目录，输入、计划与输出路径可为绝对路径。演练当然也可以放在任意全新可写目录。数字与回归需要 NumPy，工作簿需要 openpyxl 和 defusedxml，PDF 需要 PyMuPDF，图像需要 Pillow 和 OpenCV。lookup、verify、bundle 只用标准库。正常退出码为 0，错误为非零。**成功生成报告允许存在未覆盖项**，务必检查程序输出、原件清单和 ledger.json。
 
-## 六个常用操作
+## 常用操作
 
 ```sh
 python paperlens.py lookup 10.1371/journal.pone.0344573 lookup.json
@@ -23,13 +23,19 @@ python paperlens.py audit inputs run2 --plan plan.json
 python paperlens.py audit inputs reviewed --plan plan.json --review review.json
 python paperlens.py verify reviewed --inputs inputs
 python paperlens.py bundle reviewed internal.zip
+python paperlens.py recheck-demo lesson
+python paperlens.py collate lesson/records.csv history --changes lesson/changes.csv
+python paperlens.py verify history
 ```
 
+- recheck-demo 生成原页复读、误差区间和台账的合成练习。collate 只读取两份表，按论文、版本和问题号回放人工更正。台账 verify 不传 --inputs。详见 [计划字段、网页导入与更正记录](recheck.md)。
 - lookup 将一条公开 DOI 发送到 Crossref、DataCite 与 OpenAlex，只保存返回的匹配字段和失败状态。不下载正文，勿把机密题名、未公开 DOI 或整篇正文发出。只开本地审查时跳过此命令。
 - audit 递归处理唯一指定的材料目录。只放与本案相关的原件，别指向主目录。不会执行作者代码、自动加载原件里的计划或把文件上传。全新输出路径应在原件目录之外。中途失败留下的文件不算已完成的证据包。
 - 先阅读演练生成的 `trial/plan.json`。审查真实论文时只保留能据原件核实的项目，重新确定各个字段，尤其是位置、单位、序列、容差和模型。不要沿用示例数值去搜别的论文。
 
 ## 如何写 plan.json
+
+按页复读的 pages、末位精度复算的 rounding 可以单独运行，也能和以下各模块并用。完整示例见 [原页复查与更正](recheck.md)。
 
 UTF-8 JSON 对象。各模块可选。文件名一律相对于输入根目录，以 / 分隔。sources 记录外部来源，建议写明取得日期、固定标识与原件位置。与命令参数不同，计划内不接受绝对路径、上级目录、链接或路径别名。
 

@@ -13,12 +13,14 @@ import packet
 
 def plan_check(plan):
     need(isinstance(plan, dict), "计划须为 JSON 对象")
-    allowed = {"title", "context", "sources", "vectors", "replays", "splits", "versions", "ridge"}
+    allowed = {"title", "context", "sources", "vectors", "replays", "splits", "versions", "ridge", "pages", "rounding"}
     need(set(plan) <= allowed, "未知计划字段")
     for key in ("title", "context"):
         if key in plan:
             need(isinstance(plan[key], str), "标题与背景须为文本")
     schema = {
+        "pages": {"file", "page", "box", "label", "question"},
+        "rounding": {"file", "label", "metric", "reference", "observed", "reported"},
         "vectors": {
             "pdf",
             "page",
@@ -39,7 +41,8 @@ def plan_check(plan):
         "splits": {"file", "group", "key"},
         "ridge": {"file", "entity", "split", "features", "target", "penalty"},
     }
-    optional = {"vectors": {"model"}, "replays": {"metric", "contrast"}}
+    optional = {"vectors": {"model"}, "replays": {"metric", "contrast"}, "pages": {"sha256"}}
+    need(isinstance(plan.get("pages", []), list) and len(plan.get("pages", [])) <= 60, "每轮最多复读 60 处原页")
     for key, required in schema.items():
         rows = plan.get(key, [])
         need(isinstance(rows, list) and len(rows) <= 1000, f"{key} 应为数组，至多 1000 条")
@@ -54,6 +57,7 @@ def plan_check(plan):
 def audit(root, dest, plan=None, review=None):
     import experiment
     import figures
+    import recheck
     import ridge
     import sources
     import tables
@@ -65,6 +69,8 @@ def audit(root, dest, plan=None, review=None):
         need(all(isinstance(v, str) and v.strip() for v in source.values()), "来源说明不能为空")
     embedded = sources.collect(case)
     for key, action in (
+        ("pages", recheck.page_anchor),
+        ("rounding", recheck.rounding),
         ("versions", sources.versions),
         ("vectors", experiment.trace),
         ("splits", sources.splits),
@@ -111,6 +117,12 @@ def main():
     subs = parser.add_subparsers(dest="action", required=True)
     ex = subs.add_parser("demo", help="生成合成材料并重训、取证和封包")
     ex.add_argument("output", type=Path)
+    lab = subs.add_parser("recheck-demo", help="生成原页、末位复算和更正台账演练")
+    lab.add_argument("output", type=Path)
+    merge = subs.add_parser("collate", help="按论文、版本和问题归组并依次回放更正")
+    merge.add_argument("records", type=Path)
+    merge.add_argument("output", type=Path)
+    merge.add_argument("--changes", type=Path)
     search = subs.add_parser("lookup", help="联网查一个公开 DOI，写入新 JSON 文件")
     search.add_argument("doi")
     search.add_argument("output", type=Path)
@@ -133,6 +145,18 @@ def main():
             need(not args.output.exists(), "元数据目标已存在")
             need(sources.lookup(args.doi, args.output), "来源均未返回相符记录，见失败日志")
             print(args.output)
+        elif args.action == "collate":
+            import timeline
+
+            summary = timeline.collate(args.records, args.output, args.changes)
+            print(f"归组前 {summary['rows']} 条，归组后 {summary['groups']} 组，当前 {summary['active']} 组。")
+            print(args.output / "index.html")
+        elif args.action == "recheck-demo":
+            import workshop
+
+            workshop.create(args.output)
+            print(args.output / "evidence" / "index.html")
+            print(args.output / "history" / "index.html")
         elif args.action == "demo":
             import demo
 

@@ -11,7 +11,7 @@ import stat
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 LIMIT = 128 * 1024 * 1024
 
 

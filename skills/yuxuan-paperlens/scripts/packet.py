@@ -20,6 +20,8 @@ STATES = {
     "open": "待补证",
 }
 GROUPS = {
+    "page": "原页复读",
+    "rounding": "末位范围",
     "vector": "图面反演",
     "replay": "配对实验",
     "image": "图像配准",
@@ -108,7 +110,7 @@ def render(case, review):
     pieces.append('<h2 id="evidence">逐项证据</h2>')
     if not case.findings:
         pieces.append("<p>没有生成证据条目。请先核对材料与检查范围，空结果不能证明研究可靠。</p>")
-    rank = ["vector", "replay", "replicate", "image", "split", "code", "numbers", "versions"]
+    rank = ["page", "rounding", "vector", "replay", "replicate", "image", "split", "code", "numbers", "versions"]
     for row in sorted(case.findings, key=lambda e: rank.index(e["kind"])):
         ident = row["id"]
         proof = row["proof"]
@@ -118,6 +120,15 @@ def render(case, review):
             f"<p>{esc(row['observation'])}</p>"
         )
         if proof:
+            if row["kind"] == "page":
+                clip = read(within(case.dest, proof))
+                view,detail = clip["renders"]
+                pieces.append(
+                    f'<p><a href="{esc(view["path"])}">在整页查看框选位置</a></p>'
+                    f'<img alt="未叠加批注的框选局部" src="{esc(detail["path"])}">'
+                    f'<details><summary>对照文字层（可能漏字或错位）</summary>'
+                    f'<p>{esc(clip["text_hint"] or "此处未提取到文字，请看上图。")}</p></details>'
+                )
             if proof.endswith(".png"):
                 pieces.append(f'<img alt="两处原图与配准叠加结果" src="{esc(proof)}">')
             if row["kind"] == "replay":
@@ -259,6 +270,11 @@ def finish(case, review=None):
 def verify(root, inputs=None):
     need(plain_root(root), "证据目录不可为链接")
     record = read(within(root, "manifest.json"))
+    if record["format"] == "paperlens-history-1":
+        import timeline
+
+        need(inputs is None, "台账复核请校验包中留存的输入表，不能使用论文原件目录")
+        return timeline.verify(root,record)
     need(record["format"] == "paperlens-1", "不支持的清单类型")
     current, _ = walk(root, strict=True)
     current = [r for r in current if r["name"] != "manifest.json"]
