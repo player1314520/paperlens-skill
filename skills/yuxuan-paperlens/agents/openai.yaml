@@ -1,0 +1,4 @@
+interface:
+  display_name: "PaperLens 论文打假与复现"
+  short_description: "追踪论文原件，核验图像与实验数据，跑配对对照并生成可复查证据包"
+  default_prompt: "请用 $yuxuan-paperlens 深挖这篇论文的可疑图表，核对数据和代码，实际做一组能推翻疑点的实验，交付证据包。"
